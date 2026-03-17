@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Register — ExpenseTracker{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-6 col-lg-5">
+    <div class="card shadow-sm border-0 mt-5">
+      <div class="card-body p-4">
+
+        <h4 class="card-title fw-bold mb-1">Create account</h4>
+        <p class="text-muted small mb-4">It's free and always will be</p>
+
+        <div id="registerError" class="alert alert-danger d-none"></div>
+
+        <form id="registerForm">
+          {% csrf_token %}
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Username</label>
+            <input type="text" name="username" class="form-control" placeholder="johndoe" required>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Email</label>
+            <input type="email" name="email" class="form-control" placeholder="you@example.com" required>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Phone Number <span class="text-muted fw-normal">(optional)</span></label>
+            <input type="text" name="phone_number" class="form-control" placeholder="10-digit number">
+          </div>
+
+          <div class="mb-4">
+            <label class="form-label fw-semibold">Password</label>
+            <input type="password" name="password" class="form-control" placeholder="••••••••" required>
+          </div>
+
+          <button type="submit" class="btn btn-dark w-100" id="registerBtn">
+            <span id="registerSpinner" class="spinner-border spinner-border-sm d-none me-2"></span>
+            Create Account
+          </button>
+        </form>
+
+        <hr class="my-3">
+        <p class="text-center text-muted small mb-0">
+          Already have an account?
+          <a href="{% url 'accounts:login' %}" class="text-dark fw-semibold">Login</a>
+        </p>
+
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function(){
+    $("#registerForm").submit(function(e){
+        e.preventDefault();
+
+        var $btn = $("#registerBtn");
+        var $spinner = $("#registerSpinner");
+        $btn.prop("disabled", true);
+        $spinner.removeClass("d-none");
+
+        $.ajax({
+            url: "{% url 'accounts:register' %}",
+            type: "POST",
+            data: $(this).serialize(),
+            success: function(response){
+                if(response.status === "success"){
+                    window.location.href = "{% url 'dashboard:dashboard' %}";
+                } else {
+                    var errors = response.errors || response.message || "Registration failed.";
+                    if(typeof errors === "object"){
+                        var msg = "";
+                        $.each(errors, function(field, errList){
+                            msg += "<b>" + field + ":</b> " + errList.join(", ") + "<br>";
+                        });
+                        $("#registerError").html(msg).removeClass("d-none");
+                    } else {
+                        $("#registerError").text(errors).removeClass("d-none");
+                    }
+                    $btn.prop("disabled", false);
+                    $spinner.addClass("d-none");
+                }
+            },
+            error: function(){
+                $("#registerError").text("Something went wrong. Please try again.").removeClass("d-none");
+                $btn.prop("disabled", false);
+                $spinner.addClass("d-none");
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Budget — ExpenseTracker{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h4><i class="bi bi-pie-chart me-2"></i>My Budgets</h4>
+    <a href="{% url 'budget:budget_create' %}" class="btn btn-dark btn-sm">
+        <i class="bi bi-plus-lg me-1"></i>Add Budget
+    </a>
+</div>
+
+<div class="card">
+    {% if budgets %}
+    <table class="table table-hover align-middle mb-0">
+        <thead>
+            <tr>
+                <th>Category</th>
+                <th>Amount</th>
+                <th>Date</th>
+                <th class="text-end">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for budget in budgets %}
+            <tr>
+                <td><span class="badge bg-primary-subtle text-primary-emphasis fs-6">{{ budget.category_name }}</span></td>
+                <td class="fw-semibold">₹{{ budget.amount }}</td>
+                <td class="text-muted small">{{ budget.date }}</td>
+                <td class="text-end">
+                    <a href="{% url 'budget:budget_update' budget.id %}" class="btn btn-sm btn-outline-secondary me-1">
+                        <i class="bi bi-pencil"></i>
+                    </a>
+                    <a href="{% url 'budget:budget_delete' budget.id %}" class="btn btn-sm btn-outline-danger">
+                        <i class="bi bi-trash"></i>
+                    </a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">
+        <i class="bi bi-pie-chart"></i>
+        No budgets yet.
+        <a href="{% url 'budget:budget_create' %}">Create your first budget</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

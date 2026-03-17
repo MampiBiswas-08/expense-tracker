@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Login — ExpenseTracker{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-5 col-lg-4">
+    <div class="card shadow-sm border-0 mt-5">
+      <div class="card-body p-4">
+
+        <h4 class="card-title fw-bold mb-1">Welcome back</h4>
+        <p class="text-muted small mb-4">Sign in to your account</p>
+
+        <div id="loginError" class="alert alert-danger d-none" role="alert"></div>
+
+        <form id="loginForm">
+          {% csrf_token %}
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Email</label>
+            <input type="email" name="email" class="form-control" placeholder="you@example.com" required>
+          </div>
+
+          <div class="mb-4">
+            <label class="form-label fw-semibold">Password</label>
+            <input type="password" name="password" class="form-control" placeholder="••••••••" required>
+          </div>
+
+          <button type="submit" class="btn btn-dark w-100" id="loginBtn">
+            <span id="loginSpinner" class="spinner-border spinner-border-sm d-none me-2"></span>
+            Login
+          </button>
+        </form>
+
+        <hr class="my-3">
+        <p class="text-center text-muted small mb-0">
+          Don't have an account?
+          <a href="{% url 'accounts:register' %}" class="text-dark fw-semibold">Register</a>
+        </p>
+
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function(){
+    $("#loginForm").submit(function(e){
+        e.preventDefault();
+
+        var $btn = $("#loginBtn");
+        var $spinner = $("#loginSpinner");
+        $btn.prop("disabled", true);
+        $spinner.removeClass("d-none");
+
+        $.ajax({
+            url: "{% url 'accounts:login' %}",
+            type: "POST",
+            data: $(this).serialize(),
+            success: function(response){
+                if(response.status === "success"){
+                    window.location.href = "{% url 'dashboard:dashboard' %}";
+                } else {
+                    $("#loginError").text(response.message).removeClass("d-none");
+                    $btn.prop("disabled", false);
+                    $spinner.addClass("d-none");
+                }
+            },
+            error: function(){
+                $("#loginError").text("Something went wrong. Please try again.").removeClass("d-none");
+                $btn.prop("disabled", false);
+                $spinner.addClass("d-none");
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Expenses — ExpenseTracker{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h4><i class="bi bi-receipt me-2"></i>My Expenses</h4>
+    <a href="{% url 'expense:expense_create' %}" class="btn btn-dark btn-sm">
+        <i class="bi bi-plus-lg me-1"></i>Add Expense
+    </a>
+</div>
+
+<div class="card">
+    {% if expenses %}
+    <table class="table table-hover align-middle mb-0">
+        <thead>
+            <tr>
+                <th>Category</th>
+                <th>Note</th>
+                <th>Amount</th>
+                <th>Date</th>
+                <th class="text-end">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for expense in expenses %}
+            <tr>
+                <td><span class="badge bg-primary-subtle text-primary-emphasis">{{ expense.budget.category_name }}</span></td>
+                <td>{{ expense.note }}</td>
+                <td class="fw-semibold text-danger">₹{{ expense.amount }}</td>
+                <td class="text-muted small">{{ expense.date }}</td>
+                <td class="text-end">
+                    <a href="{% url 'expense:expense_update' expense.id %}" class="btn btn-sm btn-outline-secondary me-1">
+                        <i class="bi bi-pencil"></i>
+                    </a>
+                    <a href="{% url 'expense:expense_delete' expense.id %}" class="btn btn-sm btn-outline-danger">
+                        <i class="bi bi-trash"></i>
+                    </a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">
+        <i class="bi bi-receipt"></i>
+        No expenses found.
+        <a href="{% url 'expense:expense_create' %}">Add your first expense</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

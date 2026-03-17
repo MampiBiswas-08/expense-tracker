@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Dashboard — ExpenseTracker{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h4><i class="bi bi-speedometer2 me-2"></i>Dashboard</h4>
+    <span class="text-muted small">Welcome back, <strong>{{ request.user.username }}</strong></span>
+</div>
+
+<!-- Summary Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="summary-card budget">
+            <div class="label">Total Budget</div>
+            <div class="amount">₹{{ total_budget }}</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="summary-card expense">
+            <div class="label">Total Spent</div>
+            <div class="amount">₹{{ total_expense }}</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="summary-card {% if remaining < 0 %}balance negative{% else %}balance{% endif %}">
+            <div class="label">Remaining</div>
+            <div class="amount">₹{{ remaining }}</div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row g-3 mb-4">
+    <div class="col-md-5">
+        <div class="card p-3">
+            <h6 class="fw-semibold mb-3">Budget vs Spent</h6>
+            <canvas id="doughnutChart" height="220"></canvas>
+        </div>
+    </div>
+    <div class="col-md-7">
+        <div class="card p-3">
+            <h6 class="fw-semibold mb-3">Recent Spending by Category</h6>
+            <canvas id="barChart" height="220"></canvas>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Expenses Table -->
+<div class="card p-3">
+    <div class="page-header mb-2">
+        <h6 class="fw-semibold mb-0">Recent Expenses</h6>
+        <a href="{% url 'expense:expense_list' %}" class="btn btn-sm btn-outline-dark">View All</a>
+    </div>
+
+    {% if recent_expenses %}
+    <table class="table table-hover align-middle mb-0">
+        <thead>
+            <tr>
+                <th>Category</th>
+                <th>Note</th>
+                <th>Amount</th>
+                <th>Date</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for expense in recent_expenses %}
+            <tr>
+                <td><span class="badge bg-primary-subtle text-primary-emphasis">{{ expense.budget.category_name }}</span></td>
+                <td>{{ expense.note }}</td>
+                <td class="fw-semibold text-danger">₹{{ expense.amount }}</td>
+                <td class="text-muted small">{{ expense.date }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">
+        <i class="bi bi-receipt"></i>
+        No expenses yet. <a href="{% url 'expense:expense_create' %}">Add your first one</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+    var totalBudget     = {{ total_budget|default:0 }};
+    var totalExpense    = {{ total_expense|default:0 }};
+    var remaining       = {{ remaining|default:0 }};
+    var categoryLabels  = {{ category_labels|default:'[]'|safe }};
+    var categoryAmounts = {{ category_amounts|default:'[]'|safe }};
+
+    // If context passed stringified labels/amounts, parse them.
+    if (typeof categoryLabels === 'string') {
+        try { categoryLabels = JSON.parse(categoryLabels); } catch (e) { categoryLabels = []; }
+    }
+    if (typeof categoryAmounts === 'string') {
+        try { categoryAmounts = JSON.parse(categoryAmounts); } catch (e) { categoryAmounts = []; }
+    }
+
+    if (!Array.isArray(categoryLabels) || categoryLabels.length === 0) {
+        categoryLabels  = ['No data'];
+        categoryAmounts = [0];
+    }
+        categoryLabels  = ['No data'];
+        categoryAmounts = [0];
+    }
+
+    // Doughnut Chart
+    new Chart(document.getElementById('doughnutChart'), {
+        type: 'doughnut',
+        data: {
+            labels: ['Spent', 'Remaining'],
+            datasets: [{
+                data: [totalExpense, Math.max(remaining, 0)],
+                backgroundColor: ['#e03131', '#2f9e44'],
+                borderWidth: 0,
+                hoverOffset: 6
+            }]
+        },
+        options: {
+            cutout: '70%',
+            plugins: {
+                legend: { position: 'bottom' },
+                tooltip: {
+                    callbacks: {
+                        label: function(ctx) { return ' ₹' + ctx.parsed.toLocaleString(); }
+                    }
+                }
+            }
+        }
+    });
+
+    // Bar Chart
+    new Chart(document.getElementById('barChart'), {
+        type: 'bar',
+        data: {
+            labels: categoryLabels,
+            datasets: [{
+                label: 'Spent (₹)',
+                data: categoryAmounts,
+                backgroundColor: '#3b5bdb',
+                borderRadius: 6,
+                borderSkipped: false
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        callback: function(v) { return '₹' + v; }
+                    }
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}
